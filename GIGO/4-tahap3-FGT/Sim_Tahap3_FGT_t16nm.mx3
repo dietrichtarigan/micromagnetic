@@ -1,0 +1,22 @@
+// VERIFIKASI HUKUM KITTEL (FGT STRIPE DOMAIN)
+// Ketebalan t = 16 nm
+
+SetCellsize(4e-09, 4e-09, 4e-09)
+// GRID DIPERKECIL (128x128) AGAR 4X LEBIH CEPAT!
+SetGridsize(128, 128, 4) 
+
+Msat  = 250000.0
+Aex   = 7.5e-12
+Ku1   = 400000.0
+Dind  = 0.0005
+AnisU = vector(0, 0, 1)
+alpha = 0.075 
+
+// Inisiasi acak (thermal quench)
+m = randomMag()
+
+// Biarkan berevolusi cepat, lalu relaksasi
+Run(0.5e-9) // Durasi dikurangi setengah untuk menghemat komputasi
+minimize()
+
+save(m)

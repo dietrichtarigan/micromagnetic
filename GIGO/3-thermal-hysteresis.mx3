@@ -1,0 +1,63 @@
+// ====================================================================
+// STRATEGY: DETERMINISTIC PHASE MAPPING (TANPA THERMAL)
+// Tujuan: Temukan B_nucleation dan B_annihilation dengan cepat
+// Alpha tinggi + Temp=0 = ribuan kali lebih cepat
+// ====================================================================
+SetGridsize(256, 128, 1)
+SetCellsize(2e-9, 2e-9, 2e-9)   // Aspect ratio 1:1 — hilangkan warning
+                                  // Konsekuensi: pastikan geometri z tetap benar
+
+track       := cuboid(400e-9, 200e-9, 2e-9)   // Sesuaikan ke cell size baru
+notch_atas  := cylinder(80e-9, 2e-9).transl(0, 100e-9, 0)
+notch_bawah := cylinder(80e-9, 2e-9).transl(0, -100e-9, 0)
+device      := track.sub(notch_atas.add(notch_bawah))
+setgeom(device)
+
+Msat  = 2.5e5
+Aex   = 7.5e-12
+Ku1   = 1.5e5
+AnisU = vector(0, 0, 1)
+Dind  = 1.5e-3
+
+// MODE DETERMINISTIK: Temp=0, alpha overdamped
+alpha = 0.5       // Cepat konvergen, tidak distorsi fase karena Temp=0
+Temp  = 0         // Tidak ada thermal noise — dt bisa besar
+
+SetSolver(5)      // RK45 — optimal untuk ODE deterministik
+MaxErr = 1e-5
+
+TableAdd(B_ext)
+TableAdd(m.comp(2))
+TableAdd(ext_topologicalcharge)
+
+// Inisialisasi dari domain state yang sudah diketahui
+// Gunakan randomMag() + relax() pendek di B=0
+m = randomMag()
+B_ext = vector(0, 0, 0)
+relax()
+save(m)
+TableSave()
+
+// SWEEP NAIK — semua zona dengan relax()
+// relax() jauh lebih cepat dari Run() karena adaptif penuh
+for B := 0.010; B <= 1.000; B += 0.010 {   // 10 mT resolusi tinggi
+    B_ext = vector(0, 0, B)
+    relax()                                  // Konvergen ke minimum energi
+    TableSave()
+    
+    // Simpan hanya di zona yang berpotensi menarik
+    if (B >= 0.10 && B <= 0.35) {
+        save(m)
+    }
+}
+
+// SWEEP TURUN untuk histeresis
+for B := 1.000 - 0.010; B >= 0.0; B -= 0.010 {
+    B_ext = vector(0, 0, B)
+    relax()
+    TableSave()
+    
+    if (B >= 0.10 && B <= 0.35) {
+        save(m)
+    }
+}

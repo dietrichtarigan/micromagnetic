@@ -1,0 +1,60 @@
+// DOMAIN WALL PINNING: FGT dengan Notch Kedalaman 10 nm
+SetGridsize(1000, 100, 4)
+SetCellsize(1e-09, 1e-09, 1e-09)
+
+// 1. DESAIN GEOMETRI PINNING (NOTCH)
+strip := cuboid(1.0000000000000002e-06, 1.0000000000000001e-07, 4e-09)
+notch_top := cuboid(2e-08, 2e-08, 4e-09).transl(0, 1.0000000000000001e-07/2, 0)
+notch_bot := cuboid(2e-08, 2e-08, 4e-09).transl(0, -1.0000000000000001e-07/2, 0)
+
+// Mengikis pita utama dengan notch atas dan bawah (jika depth > 0)
+if 10 > 0 {
+    setgeom(strip.sub(notch_top.add(notch_bot)))
+} else {
+    setgeom(strip)
+}
+
+// 2. PARAMETER MATERIAL FGT
+Msat  = 376000.0
+Ku1   = 1460000.0
+Aex   = 1e-11
+AnisU = vector(0, 0, 1)
+
+alpha = 0.5
+Temp  = 0
+SetSolver(5)
+MaxErr = 1e-7
+
+TableAdd(B_ext.Comp(2))
+TableAdd(m.Comp(2))
+TableAdd(E_total)
+TableAdd(E_demag)
+TableAdd(E_anis)
+
+// 3. INISIALISASI DINDING DOMAIN MANUAL
+// Membagi pita menjadi dua region di x = -200 nm
+defRegion(0, xrange(-inf, -200e-9))
+defRegion(1, xrange(-200e-9, inf))
+
+m.setRegion(0, uniform(0, 0, 1))   // Kiri: +Z
+m.setRegion(1, uniform(0, 0, -1))  // Kanan: -Z
+minimize() // Relaksasi awal untuk membentuk profil tanh/sech yang presisi
+save(m)    // Snapshot profil awal DW
+
+// 4. PROTOKOL PINNING & DEPINNING
+// Sweep medan dorong (drive field) ke arah +Z dari 0 T hingga 0.2 T
+// 0.2 T dipilih karena berada di atas H_W FGT (0.118 T), 
+// memastikan depinning terjadi bahkan untuk notch yang dalam.
+B_max := 0.20
+B_step := 0.005
+
+for B := 0.0; B <= B_max; B += B_step {
+    B_ext = vector(0, 0, B)
+    relax()
+    TableSave()
+    
+    // Simpan snapshot khusus di sekitar medan depinning potensial
+    if (B >= 0.05 && B <= 0.15) {
+        save(m)
+    }
+}

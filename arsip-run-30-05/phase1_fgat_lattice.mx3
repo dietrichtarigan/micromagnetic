@@ -1,0 +1,38 @@
+// ====================================================================
+// PHASE 1: NUKLEASI & FIELD COOLING KISI SKYRMION FGaT
+// Arsitektur A: FGaT Skyrmion Lattice Reservoir Computing
+// ====================================================================
+
+// 1. GEOMETRI & GRID
+// Menggunakan dimensi slab 2D: 1024 nm x 1024 nm x 60 nm
+// Cell size 8 nm (memenuhi syarat <= r_sk/4)
+SetGridsize(128, 128, 1)
+SetCellsize(8e-9, 8e-9, 60e-9)
+
+// 2. PARAMETER MATERIAL FGaT (Berdasarkan Literatur Eksperimental 2024)
+Aex   = 12e-12       // Exchange stiffness (12 pJ/m)
+Dind  = 2e-3         // Interfacial DMI (2 mJ/m^2)
+Ku1   = 0.4e6        // Anisotropi Perpendikular (0.4 MJ/m^3)
+AnisU = vector(0, 0, 1)
+Msat  = 4e5          // Saturasi Magnetisasi (0.4 MA/m)
+alpha = 0.03         // Damping parameter
+
+// 3. KONDISI AWAL & MEDAN EKSTERNAL
+// Inisiasi dari fasa termal acak (mensimulasikan suhu tinggi di atas Tc)
+m = randomMag()
+
+// Medan magnet eksternal tegak lurus bidang (Z-axis) sebesar 40 mT
+B_ext = vector(0, 0, 40e-3)
+
+// 4. TABEL OUTPUT (Gate Validasi 1)
+// Kita harus memantau total muatan topologis dan energi sistem
+TableAdd(E_total)
+TableAdd(ext_topologicalcharge)
+TableAdd(B_ext)
+
+// 5. PROSES RELAKSASI (FIELD COOLING)
+// Membiarkan sistem berevolusi menuju ground state (kisi skyrmion)
+Relax()
+
+// Simpan konfigurasi magnetisasi akhir untuk visualisasi dan ekstraksi M_z
+save(m)

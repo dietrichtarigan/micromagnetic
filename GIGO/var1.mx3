@@ -1,0 +1,54 @@
+// ====================================================================
+// TAHAP 1 — PHASE MAPPING DETERMINISTIK
+// Jalankan 3x dengan parameter berbeda (ganti nama file output)
+// File ini: Kombinasi_A / Kombinasi_B / Kombinasi_C
+// ====================================================================
+SetGridsize(256, 128, 1)
+SetCellsize(2e-9, 2e-9, 10e-9)
+
+track       := cuboid(400e-9, 200e-9, 10e-9)
+notch_atas  := cylinder(80e-9, 10e-9).transl(0, 100e-9, 0)
+notch_bawah := cylinder(80e-9, 10e-9).transl(0, -100e-9, 0)
+device      := track.sub(notch_atas.add(notch_bawah))
+setgeom(device)
+
+Msat  = 2.5e5
+Aex   = 7.5e-12
+AnisU = vector(0, 0, 1)
+
+// ============================================================
+// GANTI BAGIAN INI SAJA untuk setiap run:
+// Kombinasi A: Ku1=1.0e5, Dind=0.8e-3  → κ = 0.924
+// Kombinasi B: Ku1=2.0e5, Dind=1.0e-3  → κ = 0.816
+// Kombinasi C: Ku1=3.0e5, Dind=1.5e-3  → κ = 1.000
+// ============================================================
+Ku1   = 1.0e5
+Dind  = 0.8e-3
+
+// Parameter deterministik — TIDAK ada thermal
+alpha = 0.5    // Overdamped untuk konvergensi cepat
+Temp  = 0      // T=0: relax() valid, dt besar, cepat
+
+SetSolver(5)   // RK45 — optimal untuk ODE deterministik (Temp=0)
+MaxErr = 1e-5  // Standar — tidak perlu dilonggarkan
+
+TableAdd(B_ext)
+TableAdd(m.comp(2))
+TableAdd(ext_topologicalcharge)
+
+// FASE 0: Bentuk domain awal dari random state
+m = randomMag()
+B_ext = vector(0, 0, 0)
+relax()
+save(m)
+TableSave()
+
+// SWEEP NAIK: 0 → 1.0 T dengan resolusi 10 mT
+for B := 0.01; B <= 1.00; B += 0.01 {
+    B_ext = vector(0, 0, B)
+    relax()
+    TableSave()
+    if (B >= 0.05 && B <= 0.60) {
+        save(m)   // Simpan snapshot di seluruh zona potensial skyrmion
+    }
+}

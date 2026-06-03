@@ -1,0 +1,42 @@
+// 1. Geometri dan Grid (Sangat kecil agar menjadi Single-Domain murni)
+SetGridsize(16, 16, 2)
+SetCellsize(2e-9, 2e-9, 2e-9) // Ukuran total partikel: 32 nm x 32 nm x 4 nm
+
+// 2. Parameter Material (Permalloy)
+Msat  = 800e3
+Aex   = 13e-12
+alpha = 0.1 // Damping agak besar agar konvergensi relax() lebih cepat
+
+// Menambahkan anisotropi uniaksial di sumbu-x sebagai "Easy Axis"
+Ku1 = 50e3
+anisU = vector(1, 0, 0)
+
+// 3. Inisialisasi Magnetisasi
+m = uniform(1, 0.1, 0) // Mulai dari arah x, sedikit miring agar tidak terjebak di saddle point
+
+// 4. Konfigurasi Output Data (Untuk Kurva Histeresis)
+TableAdd(B_ext)
+TableAdd(m)
+
+// 5. Parameter Histeresis (Sweep Medan)
+Bmax := 0.2 // Sweep dari 0.2 Tesla ke -0.2 Tesla
+dB := 0.005 // <-- Ubah nama variabel 'step' menjadi 'dB'
+
+// ================= SWEEP TURUN (+ ke -) =================
+for B := Bmax; B >= -Bmax; B -= dB {
+    // Aplikasikan medan miring 10 derajat dari sumbu mudah (sumbu-x)
+    B_ext = vector(B * 0.984, B * 0.173, 0)
+    
+    relax()         
+    tablesave()     
+    snapshot(m)     
+}
+
+// ================= SWEEP NAIK (- ke +) =================
+for B := -Bmax; B <= Bmax; B += dB {
+    B_ext = vector(B * 0.984, B * 0.173, 0)
+    
+    relax()
+    tablesave()
+    snapshot(m)
+}

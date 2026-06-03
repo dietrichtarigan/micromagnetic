@@ -1,0 +1,68 @@
+// ====================================================================
+// PHASE DIAGRAM SWEEP — PHYSICALLY CONSISTENT + OPTIMIZED
+// ====================================================================
+SetGridsize(256, 128, 1)          // 2D slab valid: t=10nm < l_ex=13.8nm
+SetCellsize(2e-9, 2e-9, 10e-9)
+
+track       := cuboid(400e-9, 200e-9, 10e-9)
+notch_atas  := cylinder(80e-9, 10e-9).transl(0, 100e-9, 0)
+notch_bawah := cylinder(80e-9, 10e-9).transl(0, -100e-9, 0)
+device      := track.sub(notch_atas.add(notch_bawah))
+setgeom(device)
+
+Msat  = 2.5e5
+Aex   = 7.5e-12
+Ku1   = 1.5e5
+AnisU = vector(0, 0, 1)
+Dind  = 1.5e-3
+
+// KRITIS: alpha TIDAK diubah — konsisten dengan FDT
+alpha = 0.075
+Temp  = 300
+ThermSeed(12345)
+
+SetSolver(2)        // Heun — tepat untuk Langevin
+MaxErr = 5e-5       // Bukan 1e-4 — jaga akurasi SDE
+
+TableAdd(B_ext)
+TableAdd(m.comp(2))
+TableAdd(ext_topologicalcharge)
+
+// FASE 0: Domain formation
+m = randomMag()
+B_ext = vector(0, 0, 0)
+Run(3e-9)
+save(m)
+TableSave()
+
+// ZONA 1: Pra-transisi
+for B := 0.025; B <= 0.100; B += 0.025 {
+    B_ext = vector(0, 0, B)
+    Run(2e-9)
+    TableSave()
+}
+
+// ZONA 2: Jendela transisi — FISIK, tidak dipotong
+for B := 0.105; B <= 0.300; B += 0.005 {
+    B_ext = vector(0, 0, B)
+    Run(5e-9)          // Cukup untuk equilibrasi termal yang valid
+
+    // Snapshot deterministik: matikan noise sesaat untuk gambar bersih
+    Temp  = 0
+    alpha = 0.9
+    relax()
+    save(m)
+
+    // Kembalikan kondisi fisik
+    alpha = 0.075
+    Temp  = 300
+
+    TableSave()
+}
+
+// ZONA 3: Saturasi
+for B := 0.325; B <= 1.000; B += 0.050 {
+    B_ext = vector(0, 0, B)
+    Run(1e-9)
+    TableSave()
+}

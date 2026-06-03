@@ -1,0 +1,67 @@
+// ====================================================================
+// PROTOKOL NUKLEASI YANG BENAR
+// ====================================================================
+SetGridsize(256, 128, 5)
+SetCellsize(2e-9, 2e-9, 2e-9)
+
+track       := cuboid(400e-9, 200e-9, 10e-9)
+notch_atas  := cylinder(80e-9, 10e-9).transl(0, 100e-9, 0)
+notch_bawah := cylinder(80e-9, 10e-9).transl(0, -100e-9, 0)
+device      := track.sub(notch_atas.add(notch_bawah))
+setgeom(device)
+
+Msat  = 2.5e5
+Aex   = 7.5e-12
+Ku1   = 1.5e5
+AnisU = vector(0, 0, 1)
+Dind  = 1.5e-3
+alpha = 0.075
+Temp  = 300
+ThermSeed(12345)
+
+TableAdd(B_ext)
+TableAdd(m.comp(2))
+TableAdd(ext_topologicalcharge)
+
+// ============================================================
+// FASE 0: PEMBENTUKAN DOMAIN SPONTAN (tanpa medan)
+// Biarkan DMI dan anisotropi membentuk helical/labyrinth domain
+// ============================================================
+m = randomMag()
+B_ext = vector(0, 0, 0)
+Run(3e-9)          // Domain labyrinth terbentuk — seperti gambar 2
+save(m)            // Simpan: konfirmasi domain terbentuk
+TableSave()
+
+// ============================================================
+// FASE 1: SWEEP NAIK PERLAHAN dari 0 ke +B_max
+// Pada B tertentu, domain akan collapse menjadi skyrmion lattice
+// sebelum akhirnya tersaturasi
+// ============================================================
+B_step := 0.025    // 25 mT — resolusi tinggi untuk menangkap transisi
+B_max  := 1.0
+
+for B := 0.0; B <= B_max; B += B_step {
+    B_ext = vector(0, 0, B)
+    Run(3e-9)
+    TableSave()
+    save(m)        // Simpan semua — cari skyrmion di post-processing
+}
+
+// ============================================================
+// FASE 2: SWEEP TURUN dari +B_max ke -B_max (histeresis penuh)
+// ============================================================
+for B := B_max - B_step; B >= -B_max; B -= B_step {
+    B_ext = vector(0, 0, B)
+    Run(3e-9)
+    TableSave()
+    save(m)
+}
+
+// FASE 3: SWEEP NAIK kembali ke +B_max
+for B := -B_max + B_step; B <= B_max; B += B_step {
+    B_ext = vector(0, 0, B)
+    Run(3e-9)
+    TableSave()
+    save(m)
+}

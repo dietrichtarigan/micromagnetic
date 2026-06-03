@@ -1,0 +1,13 @@
+# Abaikan folder output MuMax3
+*.out/
+*.ovf
+
+# Abaikan file data numerik besar
+*.npy
+
+# Abaikan environment python (jika ada di dalam folder)
+.venv/
+__pycache__/
+
+# Abaikan log error
+*.log

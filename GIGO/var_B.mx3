@@ -1,0 +1,43 @@
+
+// TAHAP 1 — PHASE MAPPING DETERMINISTIK (Variasi B)
+SetGridsize(256, 128, 1)
+SetCellsize(2e-9, 2e-9, 10e-9)
+
+track       := cuboid(400e-9, 200e-9, 10e-9)
+notch_atas  := cylinder(80e-9, 10e-9).transl(0, 100e-9, 0)
+notch_bawah := cylinder(80e-9, 10e-9).transl(0, -100e-9, 0)
+device      := track.sub(notch_atas.add(notch_bawah))
+setgeom(device)
+
+Msat  = 2.5e5
+Aex   = 7.5e-12
+AnisU = vector(0, 0, 1)
+
+Ku1   = 200000.0
+Dind  = 0.001
+
+alpha = 0.5
+Temp  = 0
+SetSolver(5)
+MaxErr = 1e-5
+
+TableAdd(B_ext)
+TableAdd(m.comp(2))
+TableAdd(ext_topologicalcharge)
+
+m = randomMag()
+B_ext = vector(0, 0, 0)
+relax()
+save(m)
+TableSave()
+
+for B := 0.01; B <= 1.00; B += 0.01 {
+    B_ext = vector(0, 0, B)
+    relax()
+    TableSave()
+    
+    // Simpan data spasial di area potensial skyrmion
+    if (B >= 0.05 && B <= 0.60) {
+        save(m)
+    }
+}

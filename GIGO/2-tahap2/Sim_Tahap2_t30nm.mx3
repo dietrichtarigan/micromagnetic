@@ -1,0 +1,23 @@
+// VERIFIKASI TRANSISI BLOCH-NÉEL
+// Parameter: Ketebalan t = 30 nm (nz = 15)
+
+SetCellsize(2e-09, 2e-09, 2e-09)
+SetGridsize(512, 16, 15) // Panjang 1024nm, Lebar 32nm
+
+Msat  = 1360000.0
+Aex   = 1.5e-11
+Ku1   = 3000000.0
+AnisU = vector(0, 0, 1)
+alpha = 0.5 
+
+// Inisiasi Kondisi Awal: Dinding Domain di Tengah
+// Berikan sedikit kemiringan ke sumbu X dan Y (0.05) untuk memecah simetri
+// agar sistem bisa bebas merelaksasi dirinya menjadi dinding Bloch atau Néel
+m = uniform(0.05, 0.05, -1)
+m.setInShape(rect(512e-9, 32e-9).transl(-256e-9, 0, 0), uniform(0.05, 0.05, 1))
+
+// Relaksasi
+minimize()
+
+// Paksa simpan hasil akhir
+save(m)

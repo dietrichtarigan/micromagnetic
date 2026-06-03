@@ -1,0 +1,47 @@
+// 1. Geometri dan Grid (Multi-Cell Coarse-Graining)
+// 128 x 128 sel. Tiap sel 4x4x10 nm. Total: 512 nm x 512 nm
+SetGridsize(128, 128, 1)
+SetCellsize(4e-9, 4e-9, 10e-9)
+
+// 2. Parameter Material (Permalloy)
+Msat  = 800e3
+Aex   = 13e-12
+alpha = 0.5 // Damping besar agar domain cepat terbentuk saat relaksasi
+
+// 3. Inisialisasi: Kondisi Demagnetisasi (Vortex/Multi-domain)
+// Kita mulai dari keadaan acak, lalu biarkan sistem mencari energi minimumnya
+m = randommag()
+relax() 
+saveas(m, "State_0_Demagnetized") // Akan menghasilkan pola Landau (vortex)
+
+// 4. Konfigurasi Output Histeresis
+TableAdd(B_ext)
+TableAdd(m)
+
+// 5. Sweep Medan (Histeresis Multi-Domain)
+Bmax := 0.05 // Tesla (Medan koersif akan jauh lebih kecil dari simulasi SW sebelumnya)
+dB := 0.001
+
+// Sweep Naik dari 0 ke Bmax
+for B := 0.0; B <= Bmax; B += dB {
+    B_ext = vector(B, 0, 0)
+    relax()
+    tablesave()
+    snapshot(m)
+}
+
+// Sweep Turun dari Bmax ke -Bmax
+for B := Bmax; B >= -Bmax; B -= dB {
+    B_ext = vector(B, 0, 0)
+    relax()
+    tablesave()
+    snapshot(m)
+}
+
+// Sweep Naik lagi dari -Bmax ke Bmax untuk melengkapi loop
+for B := -Bmax; B <= Bmax; B += dB {
+    B_ext = vector(B, 0, 0)
+    relax()
+    tablesave()
+    snapshot(m)
+}

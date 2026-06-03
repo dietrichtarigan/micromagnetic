@@ -1,0 +1,46 @@
+// ====================================================================
+// Simulasi Coarse-Graining FGT (Fe3GeTe2) / Heavy-Metal Heterostructure
+// ====================================================================
+
+// 1. Geometri dan Grid
+// Kita gunakan nanoflake tipis. Ukuran grid 256x256 sel.
+// Cellsize 2 nm cukup baik untuk meresolusi dinding domain (lebar domain wall FGT ~4-5 nm).
+SetGridsize(256, 256, 1)
+SetCellsize(2e-9, 2e-9, 10e-9) // Area 512x512 nm, tebal 10 nm
+
+// 2. Parameter Fisis FGT (Berdasarkan Tabel)
+Msat  = 2.5e5       // Diambil nilai tengah dari rentang 2.2e5 - 3.0e5 A/m
+Aex   = 7.5e-12     // Exchange stiffness (J/m)
+alpha = 0.075       // Gilbert damping
+gammaLL = 1.76e11   // Gyromagnetic ratio (rad/s.T)
+
+// Anisotropi Tegak Lurus (Perpendicular Magnetic Anisotropy / PMA)
+Ku1   = 4.0e5       // Diambil dari rentang 3.88e5 - 4.79e5 J/m^3
+anisU = vector(0, 0, 1) // Sumbu mudah (easy axis) diarahkan ke sumbu Z
+
+// Interfacial DMI (Karena ada struktur FGaT/Heavy-Metal)
+// Di MuMax3, Dind (interfacial DMI) didefinisikan dengan Dind
+Dind  = 1.07e-3     // J/m^2
+
+// 3. Konfigurasi Output
+// MuMax3 akan memetakan komponen Z ke warna merah/biru secara default
+OutputFormat = OVF1_TEXT // Opsional jika ingin diekstrak ke Python nanti
+
+// ====================================================================
+// SKENARIO 1: Keadaan Demagnetisasi (Nol Medan)
+// ====================================================================
+m = randommag()        // Mulai dari noise termal acak
+relax()             // Relaksasi mencari minimum energi
+snapshot(m)         // Simpan gambar .png dari struktur domain (Stripe/Labyrinth)
+saveas(m, "fgt_nol_medan") // Simpan raw data vektor m
+
+// ====================================================================
+// SKENARIO 2: Injeksi Medan Z untuk Pembentukan Skyrmion
+// ====================================================================
+// Mengaplikasikan medan kecil menembus bidang (Z) untuk menyusutkan 
+// domain yang berlawanan arah menjadi skyrmion.
+B_ext = vector(0, 0, 0.25) // Aplikasikan +250 mT di sumbu Z
+
+relax()             // Biarkan dinamika LLG menemukan ekuilibrium baru
+snapshot(m)         // Simpan gambar .png (Seharusnya terlihat bintik-bintik Skyrmion)
+saveas(m, "fgt_skyrmion_250mT")

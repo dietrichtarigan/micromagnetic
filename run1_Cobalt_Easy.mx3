@@ -1,0 +1,37 @@
+// UJI ANISOTROPI: Cobalt - Easy AXIS
+SetGridsize(1, 1, 1)
+SetCellsize(5e-9, 5e-9, 5e-9)
+
+// Mematikan efek pinggiran geometri
+EnableDemag = false 
+
+Msat  = 1400000.0
+Ku1   = 530000.0
+Aex   = 10e-12 // Dummy value untuk membungkam 'Note: Aex = 0'
+AnisU = vector(0, 0, 1) 
+
+alpha = 0.5
+Temp  = 0
+SetSolver(5)
+MaxErr = 1e-6
+
+TableAdd(B_ext.Comp(2))
+TableAdd(m.Comp(2))
+
+// Inisialisasi awal
+m = uniform(0, 0, -1)
+relax()
+
+// Sweep Naik
+for B := -1.0; B <= 1.0; B += 0.01 {
+    B_ext = vector(1e-4, 0, B)
+    relax()
+    TableSave()
+}
+
+// Sweep Turun 
+for B := 1.0 - 0.01; B >= -1.0; B -= 0.01 {
+    B_ext = vector(1e-4, 0, B)
+    relax()
+    TableSave()
+}

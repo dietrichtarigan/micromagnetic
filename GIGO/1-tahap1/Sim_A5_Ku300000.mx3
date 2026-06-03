@@ -1,0 +1,22 @@
+// VERIFIKASI LEBAR DINDING DOMAIN
+// Parameter: A = 5e-12 J/m, Ku = 300000.0 J/m^3 (Q = 0.258)
+
+SetCellsize(2e-9, 2e-9, 2e-9)
+SetGridsize(512, 16, 1) // Dimensi 1024 nm x 32 nm x 2 nm
+
+// Material Dasar
+Msat  = 1360000.0
+Aex   = 5e-12
+Ku1   = 300000.0
+AnisU = vector(0, 0, 1)
+alpha = 0.5 // Damping tinggi agar cepat relaksasi
+
+// Inisiasi Kondisi Awal: Dua Domain (Kiri +z, Kanan -z)
+m = uniform(0, 0, -1)
+m.setInShape(rect(512e-9, 32e-9).transl(-256e-9, 0, 0), uniform(0, 0, 1))
+
+// Pencarian Energi Minimum
+minimize()
+
+// Simpan hasil akhir
+save(m)

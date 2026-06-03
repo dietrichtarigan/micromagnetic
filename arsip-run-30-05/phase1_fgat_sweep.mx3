@@ -1,0 +1,44 @@
+// ====================================================================
+// PHASE 1: ADIABATIC MAGNETIC FIELD SWEEP (FGaT SKYRMION LATTICE)
+// ====================================================================
+
+SetCellsize(8e-9, 8e-9, 60e-9)
+SetGridsize(128, 128, 1)
+
+// 1. PARAMETER MATERIAL FGaT
+Aex   = 12e-12       
+Dind  = 2e-3         
+Ku1   = 0.4e6        
+AnisU = vector(0, 0, 1)
+Msat  = 4e5          
+alpha = 0.03         
+
+// 2. INISIASI AWAL (Hanya sekali di awal)
+m = randomMag()
+
+// 3. SETUP TABEL OUTPUT
+TableAdd(B_ext)
+TableAdd(ext_topologicalcharge)
+TableAdd(E_total)
+
+// 4. LOOP SAPUAN MEDAN MAGNET (ADIABATIC SWEEP)
+B_awal  := 0.0
+B_akhir := 80e-3
+B_step  := 5e-3
+
+for B := B_awal; B <= B_akhir; B += B_step {
+    
+    // Set medan magnet eksternal searah sumbu +z
+    B_ext = vector(0, 0, B)
+    
+    // Cari ekuilibrium pada medan B tersebut (Conjugate Gradient)
+    minimize() 
+    
+    // Simpan gambar magnetisasi dan data tabel di setiap step
+    save(m) 
+    TableSave()
+}
+
+// 5. OUTPUT MFM UNTUK MEDAN TERAKHIR (Sebagai perbandingan eksperimental)
+MFMLift = 20e-9 
+saveas(MFM, "MFM_FGaT_Sweep_Akhir")

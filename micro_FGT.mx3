@@ -1,0 +1,51 @@
+// MICROMAGNETIC REVERSAL: FGT STRIP
+// Resolusi sel: 1.0 nm. 
+// Ukuran fisik dinamis: 512.0 x 64.0 x 4.0 nm
+SetGridsize(512, 64, 4)
+SetCellsize(1e-09, 1e-09, 1e-09)
+
+// Geometri Pita (Strip) dihitung secara dinamis dari ukuran grid
+setgeom(cuboid(5.12e-07, 6.4e-08, 4e-09))
+
+// Demagnetisasi AKTIF (default MuMax3)
+Msat  = 376000.0
+Ku1   = 1460000.0
+Aex   = 1e-11
+AnisU = vector(0, 0, 1)
+
+alpha = 0.5
+Temp  = 0
+SetSolver(5)
+MaxErr = 1e-7 // Diperketat untuk menjamin konvergensi dinding domain
+
+TableAdd(B_ext.Comp(2)) // Medan luar searah sumbu mudah (Z)
+TableAdd(m.Comp(0))     // mx (untuk deteksi dinding Néel)
+TableAdd(m.Comp(1))     // my (untuk deteksi dinding Bloch)
+TableAdd(m.Comp(2))     // mz (kurva histeresis)
+
+// 1. Saturasi Penuh ke arah +Z
+// Sesuai instruksi, menggunakan uniform() yang sudah terbukti jalan
+m = uniform(0, 0, 1)
+B_ext = vector(1e-4, 0, 8.0) // Senggolan 0.1 mT di sumbu X
+relax()
+TableSave()
+save(m)
+
+// 2. Sweep Turun (Reversal) dari +B_max ke -B_max
+for B := 8.0 - 0.1; B >= -8.0; B -= 0.1 {
+    B_ext = vector(1e-4, 0, B)
+    relax()
+    TableSave()
+    
+    // Merekam spasial hanya di sekitar zona pembalikan agar disk tidak penuh
+    if (B >= -7.9 && B <= 7.9) {
+        save(m) 
+    }
+}
+
+// 3. Sweep Naik (Menyempurnakan Loop)
+for B := -8.0 + 0.1; B <= 8.0; B += 0.1 {
+    B_ext = vector(1e-4, 0, B)
+    relax()
+    TableSave()
+}

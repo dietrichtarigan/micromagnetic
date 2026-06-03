@@ -1,0 +1,37 @@
+// UJI ANISOTROPI: FGT - Easy AXIS
+SetGridsize(1, 1, 1)
+SetCellsize(5e-9, 5e-9, 5e-9)
+
+// Mematikan efek pinggiran geometri
+EnableDemag = false 
+
+Msat  = 376000.0
+Ku1   = 1460000.0
+Aex   = 10e-12 // Dummy value untuk membungkam 'Note: Aex = 0'
+AnisU = vector(0, 0, 1) 
+
+alpha = 0.5
+Temp  = 0
+SetSolver(5)
+MaxErr = 1e-6
+
+TableAdd(B_ext.Comp(2))
+TableAdd(m.Comp(2))
+
+// Inisialisasi awal
+m = uniform(0, 0, -1)
+relax()
+
+// Sweep Naik
+for B := -9.5; B <= 9.5; B += 0.05 {
+    B_ext = vector(1e-4, 0, B)
+    relax()
+    TableSave()
+}
+
+// Sweep Turun 
+for B := 9.5 - 0.05; B >= -9.5; B -= 0.05 {
+    B_ext = vector(1e-4, 0, B)
+    relax()
+    TableSave()
+}

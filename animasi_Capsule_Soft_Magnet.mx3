@@ -1,0 +1,17 @@
+// GEOMETRI: Capsule | MATERIAL: Soft_Magnet
+SetGridsize(128, 128, 1)
+SetCellsize(4e-09, 4e-09, 4e-09)
+
+setgeom(ellipse(400e-9, 150e-9))
+
+Msat  = 300000.0
+Aex   = 7.5e-12
+Ku1   = 0
+AnisU = vector(0, 0, 1)
+alpha = 1.0
+SetSolver(5)
+
+m = randomMag()
+
+autosave(m, 20e-12)
+Run(1e-9)

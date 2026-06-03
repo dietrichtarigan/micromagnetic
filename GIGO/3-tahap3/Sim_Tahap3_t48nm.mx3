@@ -1,0 +1,20 @@
+// VERIFIKASI HUKUM KITTEL (STRIPE DOMAIN)
+// Ketebalan t = 48 nm
+
+SetCellsize(4e-09, 4e-09, 4e-09)
+SetGridsize(256, 256, 12) // Luasan 1024 x 1024 nm
+
+Msat  = 1360000.0
+Aex   = 1.5e-11
+Ku1   = 3000000.0
+AnisU = vector(0, 0, 1)
+alpha = 0.5 
+
+// Inisiasi Kondisi Awal: Quench dari suhu tinggi (acak)
+m = randomMag()
+
+// Biarkan sistem mengatur diri perlahan agar terbentuk stripe domain
+Run(1e-9)
+minimize()
+
+save(m)

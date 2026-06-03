@@ -1,0 +1,101 @@
+// ============================================================
+// FASE 1 — PHASE MAPPING DETERMINISTIK FGaT (Variasi B)
+// Parameter: Ku1 = 500000.0 J/m3, Dind = 0.0012 J/m2
+// Referensi parameter: lihat header generate_phase1_revised.py
+// ============================================================
+
+// --- GRID DAN GEOMETRI ---
+// Grid: 512x256x1 sel @ 2x2x10 nm → domain 1024x512x10 nm
+// Ukuran ini memberikan >10 skyrmion diameter (skyrmion ~50-100 nm di FGaT)
+// sehingga bulk behavior terwakili dan boundary effect minimal.
+SetGridsize(512, 256, 1)
+SetCellsize(2e-9, 2e-9, 10e-9)
+
+// Geometri track dengan notch sebagai nucleation site
+// Notch diposisikan DALAM track (transl 70 nm < tepi 128 nm)
+// agar membentuk constriction yang efektif, bukan hanya cekungan tepi.
+track       := cuboid(900e-9, 450e-9, 10e-9)
+notch_top   := cylinder(70e-9, 10e-9).transl(0,  160e-9, 0)
+notch_bot   := cylinder(70e-9, 10e-9).transl(0, -160e-9, 0)
+device      := track.sub(notch_top.add(notch_bot))
+setgeom(device)
+
+// --- PARAMETER MATERIAL (semua SI) ---
+// Catatan: nilai ini adalah aproksimasi terbaik dari literatur (T=300K).
+// Msat dan Aex BUKAN hasil DFT kamu sendiri — tandai ini di thesis.
+Msat  = 380000.0      // A/m   — Kajale et al., Nat. Commun. 2024
+Aex   = 1.33e-11       // J/m   — J. Phys. Chem. Lett. 2024
+AnisU = vector(0, 0, 1)
+Ku1   = 500000.0       // J/m3  — range dari Kajale (3.88e5) ke MBE epitaxial (6.7e5)
+Dind  = 0.0012      // J/m2  — parameter space exploration, belum ada ukur langsung
+Temp  = 0           // K     — simulasi deterministik (T=0), bukan finite-T
+
+// --- SOLVER DAN KONVERGENSI ---
+SetSolver(5)          // Dormand-Prince RK45 dengan adaptive timestep
+MaxErr = 1e-5         // error relatif per langkah waktu
+
+// --- OUTPUT TABLE ---
+TableAdd(B_ext)
+TableAdd(m.comp(2))                  // mz = magnetisasi normal
+TableAdd(ext_topologicalcharge)      // Q (Berg-Luscher diskrit)
+TableAdd(ext_topologicalchargedensity) // distribusi q(r) — untuk verifikasi
+
+// ============================================================
+// TAHAP 1: INISIALISASI DAN RELAKSASI KASAR
+// Tujuan: mendapatkan domain state yang fisikal dari randomMag()
+// Strategi: alpha tinggi hanya untuk tahap ini (konvergensi cepat)
+// ============================================================
+m = randomMag()
+alpha = 0.5     // damping tinggi HANYA untuk konvergensi awal
+B_ext = vector(0, 0, 0)
+
+// relax() mencari energy minimum lokal — cukup untuk state awal
+relax()
+save(m)
+TableSave()
+
+// ============================================================
+// TAHAP 2: EQUILIBRASI LLG DENGAN ALPHA FISIK
+// Tujuan: biarkan sistem berevolusi dengan dinamika yang representatif
+// sebelum memulai field sweep.
+// RunWhile: jalankan LLG sampai torque <1e-4 (konvergensi lebih ketat)
+// ============================================================
+alpha = 0.02  // reset ke nilai fisik FGaT (~0.02)
+RunWhile(MaxTorque > 1e-4)
+
+// ============================================================
+// TAHAP 3: FIELD SWEEP (ascending branch, 0 → 1 T)
+// CATATAN: Ini adalah ascending branch saja.
+// Untuk kurva histeresis lengkap, perlu sweep balik (descending branch)
+// dalam simulasi terpisah dengan initial state dari akhir ascending.
+// Langkah 10 mT dipilih sebagai kompromi resolusi vs waktu komputasi.
+// ============================================================
+for B := 0.01; B <= 1.00; B += 0.01 {
+    B_ext = vector(0, 0, B)
+
+    // Untuk setiap field step: equilibrasi LLG hingga konvergen
+    // MaxTorque < 1e-4 adalah kriteria konvergensi yang lebih ketat
+    // dibanding relax() default. Ini memastikan sistem benar-benar
+    // di (lokal) minimum untuk field tersebut.
+    RunWhile(MaxTorque > 1e-4)
+
+    TableSave()
+
+    // Simpan spin texture di window field yang diduga mengandung skyrmion
+    // Window lebar (0.02-0.80 T) untuk tidak melewatkan fase apapun
+    if (B >= 0.02 && B <= 0.80) {
+        save(m)
+        // Simpan juga topological charge density untuk verifikasi spasial
+        saveas(ext_topologicalchargedensity, "Qdensity_B{}")
+    }
+}
+
+// ============================================================
+// CATATAN UNTUK ANALISIS POST-SIMULASI:
+// 1. Verifikasi |Q| dengan snapshot m di field plateau — pastikan
+//    |Q| integer = jumlah skyrmion diskrit.
+// 2. Cek distribusi Qdensity: harus ada hot spot terlokalisasi
+//    untuk skyrmion sejati, bukan distribusi difus (domain walls).
+// 3. Field di mana dQ/dB besar = kandidat phase boundary.
+// 4. Bandingkan Var A-E untuk membuat phase diagram (Ku, D) space.
+// ============================================================

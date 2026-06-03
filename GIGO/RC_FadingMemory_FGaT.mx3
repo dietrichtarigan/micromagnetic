@@ -1,0 +1,42 @@
+// ==================================================================
+// PENGUJIAN FADING MEMORY SKYRMION FGaT (ECHO STATE PROPERTY)
+// ==================================================================
+
+// 1. Geometri & Material (2D Slab Approximation)
+SetCellsize(4e-9, 4e-9, 4e-9) // Ketebalan efektif 4 nm
+SetGridsize(128, 128, 1)      // Kanvas 512 x 512 nm
+
+// Parameter Eksperimental FGaT
+Msat  = 2.5e5
+Aex   = 7.5e-12
+Ku1   = 4e5
+Dind  = 0.5e-3
+AnisU = vector(0, 0, 1)
+alpha = 0.075
+
+// 2. Nukleasi Skyrmion di Pusat
+m = uniform(0, 0, 1)
+m.setInShape(cylinder(20e-9, 4e-9).transl(256e-9, 256e-9, 0), uniform(0, 0, -1))
+minimize() // Biarkan skyrmion mencari bentuk dan ukuran ekuilibriumnya
+saveAs(m, "State_0_Equilibrium")
+
+// 3. Setup Spin-Orbit Torque (SOT)
+// Menggunakan efek Hall spin untuk mendorong skyrmion
+Pol = 0.4
+Lambda = 1
+epsilonprime = 0.2 // Non-adiabatic SOT term
+fixedlayer = vector(0, 1, 0) // Polarisasi spin sepanjang sumbu y (mendorong ke x)
+
+// 4. Skenario Perekaman (Time-Multiplexing Virtual Nodes)
+// Kita merekam magnetisasi setiap 5 picosecond
+AutoSave(m, 5e-12) 
+
+// 5. FASE 1: INJEKSI PULSA (DRIVING PHASE)
+// Injeksi arus J = 10^11 A/m^2 selama 0.2 ns
+J = vector(1e11, 0, 0)
+Run(0.2e-9)
+
+// 6. FASE 2: RELAKSASI (FADING MEMORY PHASE)
+// Arus dimatikan, amati peluruhan lintasan skyrmion kembali ke pusat
+J = vector(0, 0, 0)
+Run(0.8e-9)

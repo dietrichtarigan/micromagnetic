@@ -1,0 +1,27 @@
+// VERIFIKASI HUKUM KITTEL FGaT (2D SLAB APPROXIMATION)
+// Sumbu X dan Y tetap 4 nm untuk resolusi dinding domain.
+// Sumbu Z di-set langsung setebal sampel t = 48 nm.
+SetCellsize(4e-9, 4e-9, 48e-9) 
+
+// KANVAS RAKSASA (1024x1024 nm), TETAPI HANYA 1 LAYER (nz = 1)!
+// Beban komputasi turun 96%
+SetGridsize(256, 256, 1) 
+
+Msat  = 250000.0
+Aex   = 7.5e-12
+Ku1   = 400000.0
+Dind  = 0.0005
+AnisU = vector(0, 0, 1)
+
+// TRICK KINEMATIKA: Overdamped dynamics
+// Kita naikkan alpha ke 1.0 (kritis) hanya agar spin cepat jatuh ke ground state
+// tanpa berosilasi buang-buang waktu simulasi. (Tidak mengubah fisika hasil akhir).
+alpha = 1.0 
+
+m = randomMag()
+
+// Waktu evolusi cukup 0.2 ns karena redaman sangat tinggi
+Run(0.2e-9) 
+minimize()
+
+save(m)

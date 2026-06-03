@@ -1,0 +1,25 @@
+// GEOMETRI: Square | MATERIAL: Real_FGT
+SetGridsize(256, 256, 5) // Grid 512 x 512 x 10 nm
+SetCellsize(2e-09, 2e-09, 2e-09)
+
+// Setel bentuk potongan material
+setgeom(cuboid(400e-9, 400e-9, 10e-9))
+
+Msat  = 300000.0
+Aex   = 7.5e-12
+Ku1   = 400000.0
+AnisU = vector(0, 0, 1)
+
+alpha = 0.5
+SetSolver(5)
+MaxErr = 1e-6
+
+// Inisialisasi dari keadaan acak murni (Noise termal artifisial)
+// Ini memungkinkan sistem mencari keadaan energi terendah (Ground State) secara natural
+m = randomMag()
+
+// Biarkan sistem berelaksasi hingga menemukan keseimbangan
+relax()
+
+// Simpan hasil akhir magnetisasi
+save(m)

@@ -1,0 +1,64 @@
+// ====================================================================
+// TUGAS AKHIR: FULL HYSTERESIS & SKYRMION LATTICE FASE O-FGAT (REALISTIS)
+// ====================================================================
+
+// 1. PENGATURAN GRID
+SetGridsize(256, 256, 5)
+SetCellsize(2e-9, 2e-9, 2e-9)
+
+// 2. DEFINISI GEOMETRI (Kurungan Spasial dengan Takik)
+track := cuboid(400e-9, 200e-9, 10e-9)
+radius_pemotong := 80e-9
+notch_atas  := cylinder(radius_pemotong, 12e-9).transl(0, 100e-9, 0)
+notch_bawah := cylinder(radius_pemotong, 12e-9).transl(0, -100e-9, 0)
+
+device := track.sub(notch_atas.add(notch_bawah))
+setgeom(device)
+
+// 3. PARAMETER MATERIAL O-FGaT EKSPERIMENTAL (REALISTIS)
+Msat  = 350000.0         // 3.5e5 A/m
+Aex   = 10e-12           // 10 pJ/m
+Ku1   = 450000.0         // 4.5e5 J/m^3
+AnisU = vector(0, 0, 1)  
+Dind  = 1.5e-3           // 1.5 mJ/m^2 (Cukup kuat untuk memicu lattice)
+alpha = 0.5              // Ditingkatkan agar relaksasi quasi-statis cepat
+
+// 4. INISIALISASI ORGANIK
+// Kita tidak lagi memaksakan 1 bibit skyrmion. Biarkan sistem 
+// secara alami memecah fase acak menjadi lattice saat medan diturunkan.
+m = randomMag()
+
+// 5. PERSIAPAN OUTPUT DATA KUANTITATIF
+TableAdd(B_ext)
+TableAdd(m.comp(2))
+TableAdd(ext_topologicalcharge)
+
+// ====================================================================
+// 6. LOOP SAPUAN MEDAN MAGNET (FULL HYSTERESIS SIKLUS TERTUTUP)
+// ====================================================================
+B_max  := 1.0   // Saturasi 1 Tesla
+B_step := 0.05  // Resolusi 50 mT
+
+// FASE A: SATURASI AWAL POSITIF (+1.0 T)
+B_ext = vector(0, 0, B_max)
+minimize()
+TableSave()
+
+// FASE B: SWEEP TURUN (+1.0 T ke -1.0 T)
+for B := B_max - B_step; B >= -B_max; B -= B_step {
+    B_ext = vector(0, 0, B)
+    minimize() 
+    TableSave()
+    
+    // Simpan gambar domain di sekitar medan rendah (jendela transisi skyrmion)
+    if (B < 0.4 && B > -0.4) { 
+        save(m) 
+    }
+}
+
+// FASE C: SWEEP NAIK (-1.0 T kembali ke +1.0 T)
+for B := -B_max + B_step; B <= B_max; B += B_step {
+    B_ext = vector(0, 0, B)
+    minimize() 
+    TableSave()
+}
